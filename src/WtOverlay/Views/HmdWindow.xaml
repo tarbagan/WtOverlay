@@ -1,0 +1,14 @@
+<Window x:Class="WtOverlay.Views.HmdWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WtOverlay HMD"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        Deactivated="HmdWindow_Deactivated">
+    <Canvas x:Name="Root"/>
+</Window>

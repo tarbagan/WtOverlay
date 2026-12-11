@@ -1,0 +1,48 @@
+<Window x:Class="WtOverlay.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WtOverlay"
+        Width="340" Height="330"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Left="20" Top="80"
+        MouseLeftButtonDown="Window_MouseDrag">
+
+    <Border Background="#CC101418" CornerRadius="10" BorderBrush="#4433AA55" BorderThickness="1" Padding="10">
+        <StackPanel>
+            <Grid>
+                <TextBlock Text="WT HMD OVERLAY" Foreground="#77DD77" FontSize="13" FontWeight="Bold"/>
+                <TextBlock x:Name="ConnText" Foreground="#FF6666" HorizontalAlignment="Right" Text="нет связи"/>
+            </Grid>
+            <TextBlock x:Name="MapText" Foreground="#999999" FontSize="11" Text="—" Margin="0,3,0,8"/>
+
+            <TextBlock Text="УГРОЗЫ" Foreground="#77DD77" FontSize="12" FontWeight="Bold" Margin="0,0,0,3"/>
+            <ItemsControl x:Name="ThreatList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="14"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="64"/>
+                                <ColumnDefinition Width="76"/>
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding DotColor}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Foreground="#DDDDDD" FontSize="12" Text="{Binding Name}"/>
+                            <TextBlock Grid.Column="2" Foreground="#FFCC66" FontSize="12" Text="{Binding Distance}"/>
+                            <TextBlock Grid.Column="3" Foreground="{Binding ThreatColor}" FontSize="12" Text="{Binding Threat}"/>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="NoThreats" Foreground="#777777" FontSize="12" Text="целей не обнаружено"/>
+
+            <TextBlock Foreground="#666666" FontSize="10" Margin="0,10,0,0"
+                       Text="Ctrl+Alt+H — HMD · Ctrl+Alt+M — карта&#x0a;Ctrl+Alt+C — калибровка, стрелки — подгонка"/>
+        </StackPanel>
+    </Border>
+</Window>

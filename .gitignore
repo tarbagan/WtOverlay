@@ -1,0 +1,16 @@
+# Build artifacts
+bin/
+obj/
+out/
+
+# Logs and local config
+overlay_log.txt
+config.json
+
+# User-specific
+.vs/
+*.user
+*.suo
+
+# Model files (download separately)
+*.onnx
