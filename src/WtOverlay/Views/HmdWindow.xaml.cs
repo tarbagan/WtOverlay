@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using WtOverlay.Core;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
@@ -28,9 +29,54 @@ public partial class HmdWindow : Window
     private readonly OverlayConfig _cfg;
     private TrackingResult? _last;
 
-    // Калибровка: перетаскивание рамки мини-карты правой кнопкой (Alt+ПКМ — сброс)
+    // Калибровка зоны мини-карты: стрелки — сдвиг, PgUp/PgDn — масштаб.
+    // Окно click-through и фокус у игры, поэтому опрашиваем клавиши через GetAsyncKeyState
+    // (только пока включён режим калибровки — вне её клавиатура работает как обычно).
     private bool _calibrating;
-    private System.Windows.Point _calStart;
+    private DispatcherTimer? _calTimer;
+    private DateTime _lastNudge = DateTime.MinValue;
+
+    private const int VK_LEFT = 0x25, VK_RIGHT = 0x27, VK_UP = 0x26, VK_DOWN = 0x28;
+    private const int VK_PRIOR = 0x21, VK_NEXT = 0x22; // PgUp / PgDn
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    private void EnsureCalTimer()
+    {
+        if (_calTimer is not null) return;
+        _calTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+        _calTimer.Tick += (_, _) => PollCalibrationKeys();
+    }
+
+    private void PollCalibrationKeys()
+    {
+        if (!_calibrating) { _calTimer?.Stop(); return; }
+
+        // Антидребезг: не чаще чем раз в 120 мс на срабатывание
+        if ((DateTime.Now - _lastNudge).TotalMilliseconds < 120) return;
+        var pressed = false;
+        const double step = 0.004;   // сдвиг зоны, доли экрана
+        const double zstep = 0.06;   // шаг масштаба (6%)
+
+        if (GetAsyncKeyState(VK_LEFT) < 0) { NudgeMapZone(-step, 0); pressed = true; }
+        else if (GetAsyncKeyState(VK_RIGHT) < 0) { NudgeMapZone(step, 0); pressed = true; }
+        else if (GetAsyncKeyState(VK_UP) < 0) { NudgeMapZone(0, -step); pressed = true; }
+        else if (GetAsyncKeyState(VK_DOWN) < 0) { NudgeMapZone(0, step); pressed = true; }
+        else if (GetAsyncKeyState(VK_PRIOR) < 0) { NudgeMapZone(0, 0, zstep, zstep); pressed = true; }   // PgUp — крупнее
+        else if (GetAsyncKeyState(VK_NEXT) < 0) { NudgeMapZone(0, 0, -zstep, -zstep); pressed = true; }  // PgDn — мельче
+
+        if (pressed) _lastNudge = DateTime.Now;
+    }
+
+    public void ToggleCalibration()
+    {
+        _calibrating = !_calibrating;
+        EnsureCalTimer();
+        if (_calibrating) _calTimer?.Start();
+        else _calTimer?.Stop();
+        App.Log($"Calibration: {(_calibrating ? "ON (стрелки — сдвиг, PgUp/PgDn — масштаб)" : "OFF")}");
+    }
 
     public HmdWindow(OverlayConfig cfg)
     {
@@ -308,6 +354,19 @@ public partial class HmdWindow : Window
         {
             Root.Children.Add(new Line { X1 = cxm, Y1 = zy, X2 = cxm, Y2 = zy + zh, Stroke = Yellow, StrokeThickness = 0.7, StrokeDashArray = new DoubleCollection { 3, 3 } });
             Root.Children.Add(new Line { X1 = zx, Y1 = cym, X2 = zx + zw, Y2 = cym, Stroke = Yellow, StrokeThickness = 0.7, StrokeDashArray = new DoubleCollection { 3, 3 } });
+
+            var hint = new TextBlock
+            {
+                Text = "КАЛИБРОВКА: стрелки — двигать зону, PgUp/PgDn — масштаб, Ctrl+Alt+C — готово",
+                Foreground = Yellow,
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Background = new SolidColorBrush(Color.FromArgb(160, 0, 0, 0)),
+                Padding = new Thickness(6, 3, 6, 3),
+            };
+            Canvas.SetLeft(hint, zx);
+            Canvas.SetTop(hint, zy - 28);
+            Root.Children.Add(hint);
         }
 
         // Цели на мини-карте
@@ -370,7 +429,6 @@ public partial class HmdWindow : Window
         _cfg.Save();
     }
 
-    public void ToggleCalibration() => _calibrating = !_calibrating;
     public bool Calibrating => _calibrating;
 
     // ---------- Утилиты ----------
