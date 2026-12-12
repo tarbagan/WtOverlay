@@ -37,6 +37,10 @@ dotnet build src/WtOverlay/WtOverlay.csproj -c Release -o C:\WtOverlay
 | `Ctrl+Alt+H` | показать/скрыть HMD |
 | `Ctrl+Alt+M` | показать/скрыть наложение на мини-карту |
 | `Ctrl+Alt+C` | режим калибровки зоны мини-карты |
+
+В режиме калибровки (после `Ctrl+Alt+C`): **стрелки** — сдвинуть зону мини-карты,
+**PgUp/PgDn** — увеличить/уменьшить масштаб точек. Повторное `Ctrl+Alt+C` — выйти
+и сохранить. Настройки пишутся в `config.json`.
 | `Ctrl+Alt+Q` | выход |
 
 ## Настройка (`config.json` рядом с exe)
