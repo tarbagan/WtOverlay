@@ -9,6 +9,7 @@
     <AssemblyName>WtOverlay</AssemblyName>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>1.0.0</Version>
     <Description>Tactical overlay for War Thunder (local API + optional AI detector)</Description>

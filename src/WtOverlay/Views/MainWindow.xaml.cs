@@ -13,7 +13,6 @@ using WtOverlay.Services;
 using Color = System.Windows.Media.Color;
 using Application = System.Windows.Application;
 
-
 namespace WtOverlay.Views;
 
 public partial class MainWindow : Window
@@ -76,12 +75,22 @@ public partial class MainWindow : Window
         menu.Items.Add(cal);
         _calMenuItem = cal;
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Анализ скриншота (оффлайн)", null, (_, _) => OpenAnalyzer());
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Выход", null, (_, _) => Application.Current.Shutdown());
         _tray.ContextMenuStrip = menu;
         _tray.DoubleClick += (_, _) => ToggleHmd();
     }
 
     private ToolStripMenuItem? _calMenuItem;
+    private AnalyzeWindow? _analyzer;
+
+    private void OpenAnalyzer()
+    {
+        if (_analyzer is null) _analyzer = new AnalyzeWindow();
+        _analyzer.Show();
+        _analyzer.Activate();
+    }
 
     private void ToggleHmd()
     {

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -129,11 +131,57 @@ public partial class HmdWindow : Window
             Root.Children.Clear();
             if (_cfg.ShowHmd) RenderHmd(r);
             if (_cfg.ShowMapOverlay) RenderMapOverlay(r);
+            RenderAlerts(r);
+            PlayWarningSound(r);
         }
         catch (Exception ex)
         {
             App.Log($"Hmd.Update: {ex}");
         }
+    }
+
+    // ---------- Оповещения на экране + звук ----------
+
+    private void RenderAlerts(TrackingResult r)
+    {
+        if (r.Alerts.Count == 0) return;
+        for (var i = 0; i < r.Alerts.Count; i++)
+        {
+            var a = new TextBlock
+            {
+                Text = r.Alerts[i],
+                Foreground = Red,
+                FontSize = 16,
+                FontWeight = FontWeights.Bold,
+                Background = new SolidColorBrush(Color.FromArgb(170, 0, 0, 0)),
+                Padding = new Thickness(8, 4, 8, 4),
+                Effect = new DropShadowEffect { BlurRadius = 4, ShadowDepth = 0, Opacity = 0.9 },
+            };
+            Canvas.SetLeft(a, ActualWidth / 2 - 140);
+            Canvas.SetTop(a, ActualHeight * 0.18 + i * 34);
+            Root.Children.Add(a);
+        }
+    }
+
+    private DateTime _lastBeep = DateTime.MinValue;
+
+    private void PlayWarningSound(TrackingResult r)
+    {
+        // Звуковой сигнал при входящей угрозе, не чаще раза в 3 с
+        if (!r.Alerts.Any() || (DateTime.Now - _lastBeep).TotalSeconds < 3) return;
+        _lastBeep = DateTime.Now;
+        try
+        {
+            Task.Run(() =>
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    Console.Beep(1400, 120);
+                    System.Threading.Thread.Sleep(80);
+                }
+            });
+        }
+        catch { /* звук не критичен */ }
     }
 
     // ---------- HMD: проекция на игровое пространство ----------
@@ -226,7 +274,9 @@ public partial class HmdWindow : Window
 
     private void DrawTargetBox(double x, double y, TrackedTarget t, double rel)
     {
-        var color = t.IsEnemy ? Red : Blue;
+        // Цвет по угрозе: входящая ракета/сближение — пульсирующий красный,
+        // высокая угроза — красный, союзник — синий
+        var color = t.IsIncomingThreat ? IncomingColor : t.IsEnemy ? Red : Blue;
         var s = t.IsEnemy ? 22.0 : 16.0;
 
         if (t.IsEnemy)
@@ -250,10 +300,10 @@ public partial class HmdWindow : Window
                 Root.Children.Add(line);
             }
 
-            // Подпись: тип + дистанция + азимут
+            // Подпись: тип + дистанция (+ маркер входящей угрозы)
             var lbl = new TextBlock
             {
-                Text = $"{t.Description}  {t.Distance / 1000:0.0} км",
+                Text = (t.IsIncomingThreat ? "⚠ " : "") + $"{t.Description}  {t.Distance / 1000:0.0} км",
                 Foreground = color,
                 FontSize = 11,
                 Effect = new DropShadowEffect { BlurRadius = 3, ShadowDepth = 0, Opacity = 0.9 },
@@ -372,6 +422,21 @@ public partial class HmdWindow : Window
         // Цели на мини-карте
         foreach (var t in r.Targets)
         {
+            // След цели (история движения)
+            if (t.Trail.Count > 1)
+            {
+                var pts = t.Trail.Select(p => new Point(Mx(p.X), My(p.Z))).ToList();
+                Root.Children.Add(new Polyline
+                {
+                    Points = new PointCollection(pts),
+                    Stroke = new SolidColorBrush(
+                        t.IsEnemy
+                            ? Color.FromArgb(110, 0xFF, 0x50, 0x50)
+                            : Color.FromArgb(110, 0x50, 0xA0, 0xFF)),
+                    StrokeThickness = 1.2,
+                });
+            }
+
             var x = Mx(t.X);
             var y = My(t.Z);
             if (x < zx - 5 || y < zy - 5 || x > zx + zw + 5 || y > zy + zh + 5) continue;
@@ -446,6 +511,9 @@ public partial class HmdWindow : Window
     private static Brush Red => new SolidColorBrush(Color.FromRgb(0xFF, 0x3B, 0x30));
     private static Brush Blue => new SolidColorBrush(Color.FromRgb(0x35, 0xA0, 0xFF));
     private static Brush Yellow => new SolidColorBrush(Color.FromRgb(0xFF, 0xC8, 0x1E));
+
+    /// <summary>Цвет входящей угрозы (ракета/быстрое сближение) — ярко-оранжевый.</summary>
+    private static Brush IncomingColor => new SolidColorBrush(Color.FromRgb(0xFF, 0x9E, 0x00));
 
     public void Shutdown() => Application.Current.Shutdown();
 }

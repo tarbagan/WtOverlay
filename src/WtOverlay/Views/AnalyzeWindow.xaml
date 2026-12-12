@@ -1,0 +1,31 @@
+<Window x:Class="WtOverlay.Views.AnalyzeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="WtOverlay — анализ скриншота (оффлайн)"
+        Width="720" Height="560"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        Background="#1E1E24"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="PickBtn" Content="Открыть скриншот…" Width="140" Height="28" Click="Pick_Click"/>
+            <Button x:Name="AnalyzeBtn" Content="Анализировать" Width="120" Height="28" Margin="8,0,0,0" Click="Analyze_Click" IsEnabled="False"/>
+            <TextBlock x:Name="StatusText" Foreground="#999999" VerticalAlignment="Center" Margin="12,0,0,0"
+                       Text="Модель: не загружена"/>
+        </StackPanel>
+
+        <Image Grid.Row="1" x:Name="Preview" Stretch="Uniform" Margin="0,0,0,8"/>
+
+        <TextBox Grid.Row="2" x:Name="ResultBox" Height="110" VerticalScrollBarVisibility="Auto"
+                 Background="#101014" Foreground="#DDDDDD" FontFamily="Consolas" FontSize="12"
+                 IsReadOnly="True" Text="Загрузите PNG/JPG скриншот боя и нажмите «Анализировать».
+Детектор найдёт технику на изображении (оффлайн-разбор, не для игры в реальном времени)."/>
+    </Grid>
+</Window>

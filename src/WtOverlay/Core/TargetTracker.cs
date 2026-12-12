@@ -29,6 +29,12 @@ public class TrackedTarget
     [JsonIgnore] public double Threat { get; set; }     // 0..100
     [JsonIgnore] public double ClosingSpeed { get; set; } // м/с, >0 = сближается
 
+    /// <summary>След цели (мировые координаты, старые → новые), для истории движения на HMD.</summary>
+    [JsonIgnore] public Queue<(double X, double Z)> Trail { get; } = new();
+
+    /// <summary>Ракета/бомба в воздухе, летящая в игрока (blink-маркер + сближение).</summary>
+    [JsonIgnore] public bool IsIncomingThreat { get; set; }
+
     public string SpeedKmh => $"{Math.Sqrt(VelX * VelX + VelZ * VelZ) * 3.6:0}";
 
     public string Description
@@ -55,6 +61,9 @@ public class TrackingResult
     public double MapMinZ { get; set; }
     public double MapMaxX { get; set; }
     public double MapMaxZ { get; set; }
+
+    /// <summary>События для оповещения (новая угроза, ракета приближается).</summary>
+    public List<string> Alerts { get; } = new();
 }
 
 /// <summary>
@@ -73,6 +82,7 @@ public class TargetTracker
 
     private const double MatchRadiusM = 250;    // макс. смещение для сопоставления (танки медленные)
     private const double TrackTimeoutMs = 10000;
+    private double _lastIncomingAlertMs;
 
     public TrackingResult Update(
         List<MapObject> objects, MapInfo info,
@@ -160,8 +170,9 @@ public class TargetTracker
         var expired = _tracks.Where(kv => now - kv.Value.LastSeen > TrackTimeoutMs).Select(kv => kv.Key).ToList();
         foreach (var k in expired) _tracks.Remove(k);
 
-        // Дистанция/скорость сближения/угроза
+        // Дистанция/скорость сближения/угроза + следы + входящие угрозы
         var hasPlayer = !double.IsNaN(playerX);
+        result.Alerts.Clear();
         foreach (var t in _tracks.Values)
         {
             if (hasPlayer)
@@ -172,6 +183,23 @@ public class TargetTracker
                 t.ClosingSpeed = t.Distance > 1 ? -rel / t.Distance : 0;
             }
             t.Threat = ComputeThreat(t);
+
+            // След цели: точка каждые ~25 м перемещения, хран последних 20
+            if (t.Trail.Count == 0 ||
+                Math.Abs(t.X - t.Trail.Last().X) + Math.Abs(t.Z - t.Trail.Last().Z) > 25)
+            {
+                t.Trail.Enqueue((t.X, t.Z));
+                while (t.Trail.Count > 20) t.Trail.Dequeue();
+            }
+
+            // Входящая угроза: быстро движущийся объект, сближающийся на >25 м/с ближе 1.5 км
+            var speed = Math.Sqrt(t.VelX * t.VelX + t.VelZ * t.VelZ);
+            t.IsIncomingThreat = t.IsEnemy && t.Distance < 1500 && t.ClosingSpeed > 25 && speed > 40;
+            if (t.IsIncomingThreat && now - _lastIncomingAlertMs > 3000)
+            {
+                result.Alerts.Add($"⚠ {t.Description}: сближение {t.ClosingSpeed:0} м/с, {t.Distance:0} м");
+                _lastIncomingAlertMs = now;
+            }
         }
 
         result.Targets = _tracks.Values.OrderByDescending(t => t.Threat).ToList();
